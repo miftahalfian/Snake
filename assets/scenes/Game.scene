@@ -2074,7 +2074,7 @@
     "_prefab": null,
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -115.0482951838796,
+      "x": -115.02369474085367,
       "y": 0,
       "z": 0
     },
@@ -2156,7 +2156,7 @@
     "_alignFlags": 32,
     "_target": null,
     "_left": 90,
-    "_right": 58.92794933784302,
+    "_right": 58.903348894817086,
     "_top": 0,
     "_bottom": 0,
     "_horizontalCenter": 0,
@@ -2235,7 +2235,7 @@
     "_prefab": null,
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 76.09574540301065,
+      "x": 76.12034584603657,
       "y": 0,
       "z": 0
     },
@@ -2317,7 +2317,7 @@
     "_alignFlags": 32,
     "_target": null,
     "_left": 90,
-    "_right": 0.024600443025939,
+    "_right": 2.1316282072803006e-14,
     "_top": 0,
     "_bottom": 0,
     "_horizontalCenter": 0,
