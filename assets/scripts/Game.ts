@@ -1,13 +1,18 @@
 import {
     _decorator, Component, SpriteFrame, Node, Label, CCInteger, Vec2, Vec3,
-    Sprite, EventTouch, input, Input, EventKeyboard, sys, misc, log,
-    KeyCode, v2, tween, UITransform, v3, IVec2Like, Layers
+    Sprite, EventTouch, input, Input, EventKeyboard, sys, misc, math, log,
+    KeyCode, v2, tween, UITransform, v3, IVec2Like, Layers, Graphics, Color,
+    Tween,
+    AudioClip,
+    AudioSource
 } from 'cc';
 
 const { ccclass, property } = _decorator;
 const TILE_SIZE = 50;
 const POSITION_EPSILON = 1e-6;
 const BODY_RADIUS = 20;
+const BITE_DURATION = 0.1;
+const SWALLOW_DURATION = 0.12;
 
 @ccclass('Game')
 export default class Game extends Component {
@@ -18,11 +23,17 @@ export default class Game extends Component {
     @property(Node) petunjuk: Node | null = null;
     @property(Node) popup: Node | null = null;
     @property(Node) head: Node | null = null;
+    @property(Node) mouth: Node | null = null;
+    @property(Node) tongue: Node | null = null;
     @property(Node) eye1: Node | null = null;
     @property(Node) eye2: Node | null = null;
     @property(Label) labelScore: Label | null = null;
     @property(Label) labelBestScore: Label | null = null;
-    @property(CCInteger) speed: number = 200;
+    @property(AudioClip) foodSfx: AudioClip = null;
+    @property(AudioClip) gameOverSfx: AudioClip = null;
+    @property(AudioClip) moveSfxs: AudioClip[] = [];
+    @property(AudioSource) audioSource: AudioSource = null;
+    @property(CCInteger) initialSpeed: number = 200;
 
     // State
     apple: Node | null = null;
@@ -36,6 +47,11 @@ export default class Game extends Component {
     private pendingGrowth = 0;
     private renderDots: Vec2[] = [];
     private renderLength = 0;
+    private biteTime = 0;
+    private isShowingTongue = false;
+    private isShowingMouth = false;
+    private tongueTime: number = 0;
+    private speed: number = 0;
     prevKeyCode: number = KeyCode.ARROW_RIGHT;
     tempKeyCode: number = KeyCode.ARROW_RIGHT;
     isStart = false;
@@ -51,6 +67,7 @@ export default class Game extends Component {
     onLoad() {
         // Ambil layer dari Canvas (biasanya UI_2D)
         this.uiLayer = this.node.layer;
+        this.speed = this.initialSpeed;
 
         if (this.popup) this.popup.scale = Vec3.ZERO;
         if (this.petunjuk) this.petunjuk.setSiblingIndex(this.node.children.length);
@@ -86,7 +103,6 @@ export default class Game extends Component {
         this.dots.push(v2(-100, 0));
 
         this.updateRender();
-        this.generateApple();
 
         let best = sys.localStorage.getItem("best");
         this.bestScore = Number(best);
@@ -117,7 +133,8 @@ export default class Game extends Component {
 
     onKeyDown(event: EventKeyboard) {
         const arr = [KeyCode.ARROW_UP, KeyCode.ARROW_RIGHT, KeyCode.ARROW_DOWN, KeyCode.ARROW_LEFT];
-        if (arr.indexOf(event.keyCode) === -1) return;
+        const index = arr.indexOf(event.keyCode);
+        if (index === -1) return;
         if (this.isGameOver) return;
 
         if (!this.isStart) {
@@ -128,6 +145,7 @@ export default class Game extends Component {
             if (this.prevKeyCode === KeyCode.ARROW_DOWN && event.keyCode === KeyCode.ARROW_UP) return;
 
             this.isStart = true;
+            this.generateApple();
             this.prevKeyCode = KeyCode.ARROW_RIGHT;
             this.tempKeyCode = event.keyCode;
             this.startBelok = event.keyCode !== this.prevKeyCode;
@@ -145,14 +163,65 @@ export default class Game extends Component {
 
         if (this.prevKeyCode === event.keyCode) return;
 
+        this.audioSource.playOneShot(this.moveSfxs[index]);
+
         this.startBelok = true;
         this.tempKeyCode = event.keyCode;
     }
 
     // ============ POPUP / REPLAY ============
 
+    private bounceBack() {
+        const [head, neck] = this.dots;
+        const retreat = neck.clone().subtract(head);
+        const distance = Math.min(32, retreat.length() * 0.8);
+        retreat.normalize().multiplyScalar(distance);
+        const offset = v3(retreat.x, retreat.y, 0);
+        const angle = this.head.angle;
+
+        const onUpdate = () => {
+            const { x, y } = this.head.position;
+            head.set(x, y);
+            // Pertahankan sudut animasi saat menggambar ulang leher.
+            this.updateRender(0);
+            this.positionFood();
+        };
+
+        tween(this.head)
+            .by(0.14, { position: offset, angle: 16 }, { easing: "quadOut", onUpdate })
+            .call(() => this.showSpiralEyes())
+            .by(0.12, { position: offset.clone().multiplyScalar(-0.4), angle: -24 },
+                { easing: "quadInOut", onUpdate })
+            .to(0.16, { angle }, { easing: "quadOut" })
+            .start();
+    }
+
+    private showSpiralEyes() {
+        for (const eye of [this.eye1, this.eye2]) {
+            eye.setPosition(-16, eye === this.eye1 ? 12 : -12, 0);
+            eye.getComponent(Sprite).enabled = false;
+
+            const spiral = new Node("spiral");
+            spiral.layer = eye.layer;
+            eye.addChild(spiral);
+            const pen = spiral.addComponent(Graphics);
+            pen.strokeColor = new Color(32, 71, 148);
+            pen.lineWidth = 2;
+            pen.moveTo(0, 0);
+            for (let i = 1; i <= 64; i++) {
+                const t = i / 64;
+                const angle = t * Math.PI * 4;
+                const radius = t * 8.5;
+                pen.lineTo(radius * Math.cos(angle), radius * Math.sin(angle));
+            }
+            pen.stroke();
+        }
+    }
+
     showPopUp() {
         this.isGameOver = true;
+        this.hideMouth();
+        this.bounceBack();
 
         if (this.totalScore > this.bestScore) {
             this.bestScore = this.totalScore;
@@ -163,7 +232,10 @@ export default class Game extends Component {
         }
 
         if (this.popup) {
-            tween(this.popup).to(0.5, { scale: Vec3.ONE }, { easing: "backOut" }).start();
+            tween(this.popup)
+                .delay(0.85)
+                .to(0.5, { scale: Vec3.ONE }, { easing: "backOut" })
+                .start();
         }
     }
 
@@ -171,10 +243,17 @@ export default class Game extends Component {
         if (!this.popup) return;
         if (!this.isGameOver) return;
 
+        Tween.stopAllByTarget(this.popup);
         tween(this.popup)
             .to(0.5, { scale: Vec3.ZERO }, { easing: "backIn" })
             .call(() => {
                 if (this.popup) this.popup.scale = Vec3.ZERO;
+
+                for (const eye of [this.eye1, this.eye2]) {
+                    eye.getChildByName("spiral").destroy();
+                    eye.angle = 0;
+                    eye.getComponent(Sprite).enabled = true;
+                }
 
                 this.dots.splice(0, this.dots.length);
                 this.dots.push(v2(0, 0));
@@ -190,7 +269,6 @@ export default class Game extends Component {
                 if (this.labelScore) this.labelScore.string = ": 0";
 
                 this.updateRender();
-                this.generateApple();
 
                 this.foodLength.splice(0, this.foodLength.length);
                 this.food.forEach((n) => n.destroy());
@@ -201,6 +279,7 @@ export default class Game extends Component {
                 this.startBelok = false;
                 this.isStart = false;
                 this.isGameOver = false;
+                this.speed = this.initialSpeed;
 
                 if (this.petunjuk) this.petunjuk.active = true;
             })
@@ -233,17 +312,21 @@ export default class Game extends Component {
         const canvasSize = canvasTransform.contentSize;
         const totCol = Math.floor(canvasSize.width / TILE_SIZE);
         const totRow = Math.floor(canvasSize.height / TILE_SIZE);
+        const pos = this.apple.getPosition();
 
         let loop = true;
         let attempts = 0;
         while (loop && attempts < 100) {
             attempts++;
-            const pos = this.apple.getPosition();
             pos.x = -canvasSize.width / 2 + TILE_SIZE / 2 + Math.round(Math.random() * (totCol - 1)) * TILE_SIZE;
             pos.y = -canvasSize.height / 2 + TILE_SIZE / 2 + Math.round(Math.random() * (totRow - 1)) * TILE_SIZE;
             this.apple.position = pos;
             loop = this.isCollideWithApple();
         }
+
+        this.apple.scale = Vec3.ZERO;
+        this.apple.position = v3(pos.x, pos.y - 25);
+        tween(this.apple).to(0.25, {position: pos, scale: Vec3.ONE}, {easing: "backOut"}).start();
     }
 
     isCollideWithApple(): boolean {
@@ -518,17 +601,72 @@ export default class Game extends Component {
         this.eye2.setPosition(v3(p2.x, p2.y, 0));
     }
 
+    private showTongue(): void {
+        this.isShowingTongue = true;
+        tween(this.tongue)
+            .to(0.125, {position: v3(18, 0, 0)})
+            .to(0.125, {scale: v3(1, 1, 1)})
+            .to(0.125, {scale: v3(0.7, 1, 1)})
+            .to(0.125, {scale: v3(1, 1, 1)})
+            .to(0.125, {position: v3(-20, 0, 0), scale: v3(0.7, 1, 1)})
+            .call(() => {
+                this.isShowingTongue = false;
+            })
+            .start();
+    }
+
+    private showMouth(): void {
+        if (this.isShowingMouth) return;
+
+        if (this.isShowingTongue) {
+            Tween.stopAllByTarget(this.tongue);
+            this.tongue.scale = v3(0.7, 1, 1);
+            this.tongue.position = v3(-20, 0, 0);
+            this.isShowingTongue = false;
+        }
+
+        this.isShowingMouth = true;
+        Tween.stopAllByTarget(this.mouth);
+        tween(this.mouth)
+            .to(0.25, {position: v3(14, 0, 0), scale: v3(1, 1, 1)})
+            .start();
+    }
+
+    private hideMouth(): void {
+        if (!this.isShowingMouth) return;
+
+        this.isShowingMouth = false;
+        Tween.stopAllByTarget(this.mouth);
+        tween(this.mouth)
+            .to(0.25, {position: v3(20, 0, 0), scale: v3(0, 0, 1)})
+            .start();
+    }
+
     // ============ UPDATE ============
 
     update(dt: number) {
+        if (this.isGameOver) {
+            this.eye1.angle += 540 * dt;
+            this.eye2.angle -= 540 * dt;
+            return;
+        }
         if (!this.isStart) return;
-        if (this.isGameOver) return;
+
+        if (!this.isShowingTongue) {
+            this.tongueTime += dt;
+
+            if (this.tongueTime > 0.02*this.initialSpeed && !this.isShowingMouth) {
+                this.showTongue();
+                this.tongueTime = 0;
+            }
+        }
 
         // Gerakkan kepala
         const head = this.dots[0];
         const previousX = head.x;
         const previousY = head.y;
         const corner = this.moveHead(this.speed * dt);
+
 
         // Hitung panjang total
         let totalLength = 0;
@@ -558,16 +696,26 @@ export default class Game extends Component {
         this.updateRender(dt);
 
         if (this.isCollideWithSelf() || this.isCollideWithWall()) {
+            this.biteTime = 0;
             this.isStart = false;
+            this.audioSource.playOneShot(this.gameOverSfx);
             this.showPopUp();
             return;
         }
 
         // Makan apel
+        this.biteTime = Math.max(0, this.biteTime - dt);
         if (this.apple != null) {
             this.lookAtApple();
 
             const { x, y } = this.apple.position;
+
+            const distance = Vec2.distance(v2(x, y), head);
+            if (distance < 100) {
+                this.showMouth();
+            }
+            else this.hideMouth();
+
             const { width, height } = this.apple.getComponent(UITransform);
             const eatRadius = BODY_RADIUS + Math.min(width, height) / 2;
             const hitsApple = (fromX: number, fromY: number, to: Vec2) => {
@@ -575,19 +723,34 @@ export default class Game extends Component {
                 const dy = y - misc.clampf(y, Math.min(fromY, to.y), Math.max(fromY, to.y));
                 return dx * dx + dy * dy <= eatRadius * eatRadius;
             };
+
             if (hitsApple(previousX, previousY, corner || head) || (corner && hitsApple(corner.x, corner.y, head))) {
+                this.biteTime = BITE_DURATION + SWALLOW_DURATION;
                 const apple = this.apple;
                 if (this.head) {
-                    apple.setParent(this.head, true);
+                    apple.setParent(this.mouth, true);
+                    apple.setSiblingIndex(1);
+
                     tween(apple)
-                        .to(0.12, { position: Vec3.ZERO, scale: Vec3.ZERO }, { easing: "quadIn" })
-                        .call(() => apple.destroy())
+                        .to(BITE_DURATION, {
+                            position: v3(),
+                            scale: v3(0.6, 0.6, 1)
+                        }, { easing: "quadOut" })
+                        .to(SWALLOW_DURATION, {
+                            position: v3(-10, 0, 0),
+                            scale: Vec3.ZERO
+                        }, { easing: "quadOut" })
+                        .destroySelf()
                         .start();
                 } else {
                     apple.destroy();
                 }
+
+                this.audioSource.playOneShot(this.foodSfx);
+
                 this.apple = null;
                 this.generateApple();
+                this.speed += 0.05 * this.initialSpeed;
 
                 this.totalScore++;
                 if (this.labelScore) this.labelScore.string = ": " + this.totalScore.toString();
@@ -602,18 +765,25 @@ export default class Game extends Component {
                 this.foodLength.push(0);
             }
         }
+        else this.hideMouth();
 
         for (let i = this.food.length - 1; i >= 0; i--) {
             this.foodLength[i] += this.speed * dt * 2;
             const distance = this.foodLength[i];
-            const food = this.food[i];
             if (distance >= this.bodyLength) {
                 this.pendingGrowth += 50;
-                food.destroy();
+                this.food[i].destroy();
                 this.food.splice(i, 1);
                 this.foodLength.splice(i, 1);
-                continue;
             }
+        }
+        this.positionFood();
+    }
+
+    private positionFood() {
+        for (let i = 0; i < this.food.length; i++) {
+            const food = this.food[i];
+            const distance = this.foodLength[i];
 
             // Tonjolan muncul dari kepala dan mengecil saat mendekati ekor.
             const scale = Math.min(1, distance / 25, (this.bodyLength - distance) / 25);
