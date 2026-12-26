@@ -1,0 +1,11 @@
+{
+  "name": "Snake",
+  "uuid": "df2f6f6f-61e8-4cf5-9a1d-70b9b2f6ca81",
+  "creator": {
+    "version": "3.8.0",
+    "registry": {
+      "remote": {}
+    },
+    "dependencies": {}
+  }
+}
