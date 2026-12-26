@@ -9,6 +9,7 @@ import {
 
 const { ccclass, property } = _decorator;
 const TILE_SIZE = 50;
+const SWIPE_DISTANCE = 15;
 const POSITION_EPSILON = 1e-6;
 const BODY_RADIUS = 20;
 const BITE_DURATION = 0.1;
@@ -59,6 +60,7 @@ export default class Game extends Component {
     startBelok = false;
     totalScore = 0;
     bestScore = 0;
+    private activeTouchId: number | null = null;
     touchStart: Vec2 = Vec2.ZERO;
     uiLayer: number = Layers.Enum.UI_2D;
 
@@ -76,6 +78,7 @@ export default class Game extends Component {
 
         if (sys.isMobile) {
             input.on(Input.EventType.TOUCH_START, this.onTouchStart, this);
+            input.on(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
             input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
             input.on(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
         }
@@ -85,6 +88,7 @@ export default class Game extends Component {
         input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
         if (sys.isMobile) {
             input.off(Input.EventType.TOUCH_START, this.onTouchStart, this);
+            input.off(Input.EventType.TOUCH_MOVE, this.onTouchMove, this);
             input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
             input.off(Input.EventType.TOUCH_CANCEL, this.onTouchEnd, this);
         }
@@ -115,12 +119,22 @@ export default class Game extends Component {
     // ============ INPUT ============
 
     onTouchStart(event: EventTouch) {
+        if (this.activeTouchId !== null) return;
+        this.activeTouchId = event.touch.getID();
         this.touchStart = event.touch.getUILocation();
     }
 
     onTouchEnd(event: EventTouch) {
-        const touchEnd = event.touch.getUILocation();
-        const angle = misc.radiansToDegrees(this.getAngle(this.touchStart, touchEnd));
+        if (event.touch.getID() === this.activeTouchId) this.activeTouchId = null;
+    }
+
+    onTouchMove(event: EventTouch) {
+        if (event.touch.getID() !== this.activeTouchId) return;
+        const position = event.touch.getUILocation();
+        if (Vec2.distance(this.touchStart, position) < SWIPE_DISTANCE) return;
+
+        const angle = misc.radiansToDegrees(this.getAngle(this.touchStart, position));
+        this.touchStart = position;
 
         let keyCode = KeyCode.ARROW_UP;
         if (angle > 45 && angle <= 135) keyCode = KeyCode.ARROW_DOWN;
