@@ -1,10 +1,20 @@
-# Snake
+# Snake – Game Arkade Klasik
 
 [![Mainkan di itch.io](https://img.shields.io/badge/Mainkan%20di%20itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white)](https://miftahalfian.itch.io/snake)
 
-Arahkan ular untuk memakan apel tanpa menabrak dinding atau tubuhnya sendiri. Setiap apel menambah **1 poin**, memperpanjang tubuh ular, dan menaikkan kecepatannya sebesar 5% dari kecepatan awal.
+Makan apel, tumbuh makin panjang, dan pecahkan rekor skormu!
 
-Game ini dibuat dengan **Cocos Creator 3.8.0** dan **TypeScript**.
+Nikmati permainan Snake klasik yang sederhana dan bikin ketagihan. Setiap kali makan apel, ularmu makin panjang dan bergerak makin cepat. Rencanakan setiap belokan, hindari dinding, dan jangan sampai menggigit ekormu sendiri!
+
+**Berapa lama kamu bisa bertahan?**
+
+## 🍎 Fitur
+
+- Permainan Snake klasik dengan tampilan modern
+- Gerakan mulus dan animasi lucu
+- Kecepatan bertambah setiap kali ular makan apel
+- Rekor skor pribadi tersimpan otomatis
+- Bisa dimainkan di komputer dan ponsel
 
 ## Video
 
@@ -21,9 +31,13 @@ Ular menghadap ke kanan saat permainan dimulai. Pilih arah kanan, atas, atau baw
 
 Ular tidak bisa langsung berbalik arah. Untuk berbalik dari kanan ke kiri, belok dulu ke atas atau ke bawah.
 
+Setiap apel menambah **1 poin** dan meningkatkan kecepatan ular sebesar 5% dari kecepatan awal.
+
 Jika ular menabrak dinding atau tubuhnya sendiri, pilih **Replay** untuk bermain lagi. Skor tertinggi tersimpan di perangkat atau browser yang digunakan.
 
 ## Menjalankan proyek
+
+Game ini dibuat dengan **Cocos Creator 3.8.0** dan **TypeScript**.
 
 1. Unduh repositori ini dengan Git.
 
