@@ -1,52 +1,52 @@
-# Snake – Game Arkade Klasik
+# Snake - A Classic Arcade Game
 
-[![Mainkan di itch.io](https://img.shields.io/badge/Mainkan%20di%20itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white)](https://miftahalfian.itch.io/snake)
+[![Play on itch.io](https://img.shields.io/badge/Play%20on%20itch.io-FA5C5C?style=for-the-badge&logo=itchdotio&logoColor=white)](https://miftahalfian.itch.io/snake)
 
-Makan apel, tumbuh makin panjang, dan pecahkan rekor skormu!
+Eat apples, grow longer, and beat your high score!
 
-Nikmati permainan Snake klasik yang sederhana dan bikin ketagihan. Setiap kali makan apel, ularmu makin panjang dan bergerak makin cepat. Rencanakan setiap belokan, hindari dinding, dan jangan sampai menggigit ekormu sendiri!
+Enjoy a simple and addictive take on the classic Snake game. Every apple you eat makes your snake longer and faster. Plan your moves carefully, avoid hitting the walls, and don't bite your own tail!
 
-**Berapa lama kamu bisa bertahan?**
+**How long can you survive?**
 
-## 🍎 Fitur
+## 🍎 Features
 
-- Permainan Snake klasik dengan tampilan modern
-- Gerakan mulus dan animasi lucu
-- Kecepatan bertambah setiap kali ular makan apel
-- Rekor skor pribadi tersimpan otomatis
-- Bisa dimainkan di komputer dan ponsel
+- Classic Snake gameplay with a modern look
+- Smooth movement and cute animations
+- Increasing speed with every apple
+- Personal best score tracking
+- Playable on both desktop and mobile
 
 ## Video
 
-[![Tonton video Snake di YouTube](https://img.youtube.com/vi/aEugwUFStQ8/hqdefault.jpg)](https://www.youtube.com/watch?v=aEugwUFStQ8)
+[![Watch Snake on YouTube](https://img.youtube.com/vi/aEugwUFStQ8/hqdefault.jpg)](https://www.youtube.com/watch?v=aEugwUFStQ8)
 
-[▶ Tonton di YouTube](https://www.youtube.com/watch?v=aEugwUFStQ8)
+[▶ Watch on YouTube](https://www.youtube.com/watch?v=aEugwUFStQ8)
 
-## Cara bermain
+## How to Play
 
-Ular menghadap ke kanan saat permainan dimulai. Pilih arah kanan, atas, atau bawah untuk mulai bergerak.
+The snake starts facing right. Choose right, up, or down to start moving.
 
-- **Keyboard** — Gunakan tombol panah ← ↑ → ↓ untuk mengarahkan ular.
-- **Ponsel** — Usap layar ke arah yang dituju.
+- **Keyboard** — Use the arrow keys ← ↑ → ↓ to steer.
+- **Mobile** — Swipe in the direction you want to go.
 
-Ular tidak bisa langsung berbalik arah. Untuk berbalik dari kanan ke kiri, belok dulu ke atas atau ke bawah.
+You can't reverse direction in a single move. If you're moving right and want to go left, turn up or down first.
 
-Setiap apel menambah **1 poin** dan meningkatkan kecepatan ular sebesar 5% dari kecepatan awal.
+Each apple earns you **1 point** and increases the snake's speed by 5% of its starting speed.
 
-Jika ular menabrak dinding atau tubuhnya sendiri, pilih **Replay** untuk bermain lagi. Skor tertinggi tersimpan di perangkat atau browser yang digunakan.
+If you hit a wall or run into your own body, select **Replay** to try again. Your device or browser saves your high score locally.
 
-## Menjalankan proyek
+## Running the Project
 
-Game ini dibuat dengan **Cocos Creator 3.8.0** dan **TypeScript**.
+Snake is built with **Cocos Creator 3.8.0** and **TypeScript**.
 
-1. Unduh repositori ini dengan Git.
+1. Clone the repository.
 
    ```sh
    git clone https://github.com/miftahalfian/Snake.git
    ```
 
-2. Buka Cocos Dashboard, pilih **Import**, lalu pilih folder `Snake` yang berisi `package.json`.
-3. Buka proyek dengan Cocos Creator 3.8.0.
-4. Di panel **Assets**, buka [Game.scene](assets/scenes/Game.scene), lalu klik tombol **Play** untuk menjalankan pratinjau.
+2. Open Cocos Dashboard, select **Import**, and choose the `Snake` folder containing `package.json`.
+3. Open the project in Cocos Creator 3.8.0.
+4. In the **Assets** panel, open [Game.scene](assets/scenes/Game.scene), then click **Play** to preview the game.
 
-Logika gerakan, tabrakan, dan skor ada di [Game.ts](assets/scripts/Game.ts). Untuk mengubah kecepatan awal, pilih node dengan komponen `Game` di scene dan ubah nilai `initialSpeed` di **Inspector**.
+[Game.ts](assets/scripts/Game.ts) handles movement, collision detection, and scoring. To adjust the starting speed, select the node with the `Game` component in the scene and change `initialSpeed` in the **Inspector**.
